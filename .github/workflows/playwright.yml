@@ -1,0 +1,39 @@
+name: Playwright
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src/GameTribunal.Web.UI.Tests
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build the UI tests and web app
+        run: dotnet build --configuration Release
+
+      - name: Install Chromium and its dependencies
+        run: pwsh bin/Release/net11.0/playwright.ps1 install --with-deps chromium
+
+      - name: Run the Chromium suite
+        run: dotnet test --configuration Release --no-build --logger "console;verbosity=normal"
