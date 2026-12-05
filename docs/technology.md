@@ -8,7 +8,9 @@ Este documento describe las tecnologías utilizadas en **Pandorium**, justifican
 
 ### .NET 11 y C#
 
-El proyecto empezó con .NET 10 LTS y ahora utiliza **.NET 11** (STS) con **C# 15** como lenguaje principal para toda la lógica del proyecto:
+El proyecto empezó con .NET 10 LTS y ahora utiliza **.NET 11** (STS) con **C# 15** como lenguaje principal para toda la lógica del proyecto.
+
+Los proyectos `net11.0` activan [Runtime Async](https://learn.microsoft.com/es-es/dotnet/core/whats-new/dotnet-11/runtime#runtime-async) sin activar `EnablePreviewFeatures` para todo el proyecto. Para desactivarlo al diagnosticar un problema, usa `-p:UseRuntimeAsync=false`.
 
 - **Ventajas:**
   - Ecosistema unificado para backend, tiempo real y UI (Blazor).
