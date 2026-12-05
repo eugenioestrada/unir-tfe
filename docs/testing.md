@@ -16,7 +16,7 @@ El proyecto utiliza un enfoque de testing en múltiples niveles:
 - **Framework**: xUnit
 - **Mocking**: Moq
 - **Coverage**: coverlet
-- **.NET**: 10.0
+- **.NET**: 11.0
 
 ### Estructura
 
@@ -97,7 +97,7 @@ dotnet test src/GameTribunal.Application.Tests/ --filter "FullyQualifiedName~Roo
 - **Framework**: Playwright for .NET
 - **Test Runner**: xUnit
 - **Navegadores**: Chromium, Firefox, Webkit
-- **.NET**: 10.0
+- **.NET**: 11.0
 
 ### Estructura
 
@@ -191,10 +191,11 @@ Valida recuperación de sesión tras refrescar página:
 ```bash
 # Instalar navegadores Playwright
 cd src/GameTribunal.Web.UI.Tests
-pwsh bin/Debug/net10.0/playwright.ps1 install chromium
+dotnet build
+pwsh bin/Debug/net11.0/playwright.ps1 install chromium
 ```
 
-Las suites Playwright arrancan automáticamente `GameTribunal.Web` mediante `WebApplicationFactory`, utilizando un puerto HTTPS dinámico para que el navegador pueda interactuar con la aplicación sin pasos manuales previos.
+Las suites Playwright arrancan automáticamente `GameTribunal.Web` en un puerto HTTP local dinámico mediante `dotnet run`.
 
 ### Ejecutar UI Tests
 
@@ -216,7 +217,7 @@ dotnet test src/GameTribunal.Web.UI.Tests/ --logger "console;verbosity=detailed"
 
 Los screenshots se generan automáticamente en:
 ```
-src/GameTribunal.Web.UI.Tests/bin/Debug/net10.0/screenshots/
+src/GameTribunal.Web.UI.Tests/bin/Debug/net11.0/screenshots/
 ```
 
 ## Ejecutar Todos los Tests

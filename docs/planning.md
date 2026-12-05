@@ -1,6 +1,8 @@
 # Planificación del Proyecto
 
-_Actualizado: 17 de noviembre de 2025_
+_Plan original: 17 de noviembre de 2025_
+
+Este plan conserva el contexto de .NET 10 del inicio del proyecto. Los requisitos actuales de .NET 11 y los comandos de validación están en [tecnología](technology.md) y [pruebas](testing.md).
 
 Este documento recoge la planificación temporal, hitos principales, riesgos y estrategia de pruebas.
 

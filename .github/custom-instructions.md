@@ -13,7 +13,7 @@
 - Respect the layered layout described in `docs/architecture.md`: Domain → Application → Infrastructure → Web. Infrastructure implementations should be consumed via interfaces declared in the Application layer.
 - Keep `GameTribunal.AppHost` limited to Aspire orchestration concerns (resource wiring, environment configuration).
 - When introducing new features, ensure Application services orchestrate domain entities and expose DTOs; Web projects should stay thin and rely on dependency injection.
-- Align new decisions with the technology choices in `docs/technology.md` (ASP.NET Core, SignalR, EF Core, Blazor Server, .NET 10).
+- Align new decisions with the technology choices in `docs/technology.md` (ASP.NET Core, SignalR, EF Core, Blazor Server, .NET 11).
 
 ## Observability and Localization
 - Emit log messages for meaningful lifecycle events (room creation, round transitions, collisions) using English text and structured placeholders.
