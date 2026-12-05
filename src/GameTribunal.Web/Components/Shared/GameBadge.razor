@@ -12,7 +12,7 @@
     - ChildContent: Badge content
 *@
 
-<span class="@GetCssClasses()" @attributes="AdditionalAttributes">
+<span @attributes="AdditionalAttributes" class="@GetCssClasses()">
     @ChildContent
 </span>
 
@@ -49,6 +49,12 @@
             classes.Add("game-badge-lg");
         }
         
+        if (AdditionalAttributes?.TryGetValue("class", out var customClass) == true &&
+            customClass is string className && !string.IsNullOrWhiteSpace(className))
+        {
+            classes.Add(className);
+        }
+
         return string.Join(" ", classes);
     }
 }

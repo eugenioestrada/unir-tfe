@@ -991,11 +991,11 @@ h6 {
 }
 
 .game-animate-fadeIn {
-    animation: fadeIn var(--transition-slow) ease-out;
+    animation: fadeIn var(--transition-slow);
 }
 
 .game-animate-slideIn {
-    animation: slideInFromLeft var(--transition-base) ease-out;
+    animation: slideInFromLeft var(--transition-base);
 }
 
 .game-animate-pulse {
@@ -2475,7 +2475,7 @@ a:focus-visible {
     border-radius: var(--radius-md);
     border: 1px solid rgba(255, 255, 255, 0.1);
     transition: all var(--transition-base);
-    animation: game-animate-slideIn var(--transition-slow) ease-out;
+    animation: slideInFromLeft var(--transition-slow);
 }
 
 /* Compact player item */

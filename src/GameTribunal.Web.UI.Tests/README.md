@@ -20,6 +20,8 @@ dotnet test
 dotnet test --filter "FullyQualifiedName~AccessibilityTests"
 ```
 
+Las pruebas usan Chromium en modo headless contra Kestrel en loopback. No requieren Aspire ni el túnel de desarrollo.
+
 ## Documentación Completa
 
 Para información detallada sobre la suite de testing (Unit Tests y UI Tests), consulta:

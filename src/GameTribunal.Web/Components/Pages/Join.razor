@@ -1,10 +1,12 @@
 @page "/join/{roomCode}"
 @rendermode InteractiveServer
 @using GameTribunal.Domain.Enumerations
+@using GameTribunal.Web.Services
 @using Microsoft.AspNetCore.SignalR.Client
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject PlayerCircuitConnection CircuitConnection
 
 <PageTitle>Unirse - Pandorium</PageTitle>
 
@@ -135,7 +137,7 @@
                                 }
                                 else
                                 {
-                                    <small class="text-muted me-1">@GetStatusText(player.ConnectionStatus)</small>
+                                    <small class="text-muted me-1" data-testid="player-status">@GetStatusText(player.ConnectionStatus)</small>
                                     <GameBadge Variant="secondary">
                                         #@playerIndex
                                     </GameBadge>
@@ -192,7 +194,7 @@
                             @bind:event="oninput"
                             placeholder="Escribe tu nombre..."
                             maxlength="20"
-                            disabled="@_isJoining"
+                            disabled="@(_isJoining || !RendererInfo.IsInteractive)"
                             style="font-size: 1.25rem; padding: 1rem 1.25rem;" />
                         <small class="text-muted mt-1" style="display: block; font-size: 0.875rem;">
                             2-20 caracteres. Debe ser único en la sala.
@@ -204,7 +206,7 @@
                         Size="lg" 
                         FullWidth="true"
                         IsLoading="@_isJoining"
-                        Disabled="@string.IsNullOrWhiteSpace(_alias)"
+                        Disabled="@(!RendererInfo.IsInteractive || string.IsNullOrWhiteSpace(_alias))"
                         OnClick="JoinRoomAsync">
                         <span style="font-size: 1.5rem;">🚀</span>
                         <span>Unirse a la Sala</span>
@@ -580,7 +582,7 @@
         {
             while (await _heartbeatTimer.WaitForNextTickAsync(cancellationToken))
             {
-                if (_hubConnection?.State == HubConnectionState.Connected && _playerId.HasValue)
+                if (CircuitConnection.IsConnected && _hubConnection?.State == HubConnectionState.Connected && _playerId.HasValue)
                 {
                     await _hubConnection.InvokeAsync("RecordActivity", RoomCode, _playerId.Value, cancellationToken);
                 }

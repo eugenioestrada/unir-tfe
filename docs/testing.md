@@ -96,7 +96,7 @@ dotnet test src/GameTribunal.Application.Tests/ --filter "FullyQualifiedName~Roo
 
 - **Framework**: Playwright for .NET
 - **Test Runner**: xUnit
-- **Navegadores**: Chromium, Firefox, Webkit
+- **Navegador automatizado**: Chromium en modo headless
 - **.NET**: 11.0
 
 ### Estructura
@@ -195,7 +195,7 @@ dotnet build
 pwsh bin/Debug/net11.0/playwright.ps1 install chromium
 ```
 
-Las suites Playwright arrancan automáticamente `GameTribunal.Web` en un puerto HTTP local dinámico mediante `dotnet run`.
+Las suites Playwright ejecutan la aplicación real con Kestrel en un puerto HTTP dinámico de loopback, sin iniciar Aspire ni un túnel. Las pruebas de inactividad avanzan únicamente el reloj de la aplicación en el servidor de pruebas: conservan los umbrales de 30 segundos y 5 minutos y verifican la propagación real por SignalR.
 
 ### Ejecutar UI Tests
 
@@ -217,7 +217,7 @@ dotnet test src/GameTribunal.Web.UI.Tests/ --logger "console;verbosity=detailed"
 
 Los screenshots se generan automáticamente en:
 ```
-src/GameTribunal.Web.UI.Tests/bin/Debug/net11.0/screenshots/
+src/GameTribunal.Web.UI.Tests/bin/<configuración>/net11.0/screenshots/
 ```
 
 ## Ejecutar Todos los Tests

@@ -23,7 +23,7 @@
     - OnClick: Click event handler for interactive cards
 *@
 
-<div class="@GetCssClasses()" @onclick="HandleClick" @attributes="AdditionalAttributes">
+<div @onclick="HandleClick" @attributes="AdditionalAttributes" class="@GetCssClasses()">
     @if (Header != null)
     {
         <div class="game-card-header">
@@ -79,6 +79,12 @@
             classes.Add("game-card-interactive");
         }
         
+        if (AdditionalAttributes?.TryGetValue("class", out var customClass) == true &&
+            customClass is string className && !string.IsNullOrWhiteSpace(className))
+        {
+            classes.Add(className);
+        }
+
         return string.Join(" ", classes);
     }
     

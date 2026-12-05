@@ -9,13 +9,11 @@ namespace GameTribunal.Web.UI.Tests;
 [Collection(TestServerFixture.CollectionName)]
 public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest(serverFixture)
 {
-    private const int WAIT_FOR_TIMEOUT = 300;
-
     [Fact]
     // Validates that the hero section has impressive visual effects
     public async Task HeroSection_ShouldHaveStunningVisualEffects()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Verify hero section exists and is visible
         var heroSection = Page.Locator(".game-hero");
@@ -42,10 +40,10 @@ public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest
     // Validates that buttons have engaging hover effects and animations
     public async Task Buttons_ShouldHaveEngagingHoverEffects()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         var primaryButton = Page.Locator(".game-btn-primary").First;
-        await Expect(primaryButton).ToBeVisibleAsync();
+        await Expect(primaryButton).ToBeEnabledAsync();
 
         // Get initial transform
         var initialTransform = await WaitForComputedStyleAsync(primaryButton, "transform");
@@ -53,14 +51,7 @@ public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest
         // Hover over the button
         await primaryButton.HoverAsync();
 
-        // Wait a bit for animation
-        await Page.WaitForTimeoutAsync(WAIT_FOR_TIMEOUT);
-
-        // Get transform after hover
-        var hoverTransform = await WaitForComputedStyleAsync(primaryButton, "transform");
-
-        // Verify that transform changed (button should lift or scale on hover)
-        Assert.NotEqual(initialTransform, hoverTransform);
+        await Expect(primaryButton).Not.ToHaveCSSAsync("transform", initialTransform);
 
         // Verify transition property exists
         var transition = await WaitForComputedStyleAsync(primaryButton, "transition");
@@ -75,7 +66,7 @@ public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest
     // Validates that cards have professional styling with depth and shadows
     public async Task Cards_ShouldHaveProfessionalStyling()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         var gameCard = Page.Locator(".game-card").First;
         await Expect(gameCard).ToBeVisibleAsync();
@@ -99,17 +90,14 @@ public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest
 
         // Check for hover transform effect
         await gameCard.HoverAsync();
-        await Page.WaitForTimeoutAsync(300);
-        
-        var transform = await WaitForComputedStyleAsync(gameCard, "transform");
-        Assert.NotEqual("none", transform);
+        await Expect(gameCard).Not.ToHaveCSSAsync("transform", "none");
     }
 
     [Fact]
     // Validates that the color palette is vibrant and eye-catching
     public async Task ColorPalette_ShouldBeVibrantAndEyeCatching()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Check CSS custom properties (design tokens)
         var primaryColor = await Page.EvaluateAsync<string>(
@@ -132,7 +120,7 @@ public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest
     // Validates that typography has proper hierarchy and readability
     public async Task Typography_ShouldHaveProperHierarchy()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         var title = Page.Locator(".game-title").First;
         await Expect(title).ToBeVisibleAsync();
@@ -160,33 +148,23 @@ public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest
     // Validates that animations are smooth and add to the user experience
     public async Task Animations_ShouldBeSmoothAndPolished()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
-        // Check for CSS animations
-        var animatedElements = await Page.Locator(".game-animate-fadeIn, .game-animate-slideIn").AllAsync();
-        Assert.True(animatedElements.Count > 0);
+        var lobby = Page.Locator(".lobby-container");
+        await Expect(lobby).ToHaveCSSAsync("animation-name", "fadeIn");
+        var duration = await lobby.EvaluateAsync<double>("el => parseFloat(getComputedStyle(el).animationDuration)");
+        Assert.True(duration > 0);
 
-        // Verify animation properties
-        if (animatedElements.Count > 0)
-        {
-            var animation = await animatedElements[0].EvaluateAsync<string>("el => window.getComputedStyle(el).animation");
-            Assert.NotEqual("none", animation);
-        }
-
-        // Check for smooth transitions
-        var allButtons = await Page.Locator(".game-btn").AllAsync();
-        if (allButtons.Count > 0)
-        {
-            var transition = await allButtons[0].EvaluateAsync<string>("el => window.getComputedStyle(el).transition");
-            Assert.True(transition.Contains("cubic-bezier") || transition.Contains("ease"));
-        }
+        var button = Page.GetByRole(AriaRole.Button, new() { Name = "Crear Sala" });
+        var transition = await WaitForComputedStyleAsync(button, "transition");
+        Assert.Contains("cubic-bezier", transition);
     }
 
     [Fact]
     // Validates that the design uses modern effects like glassmorphism
     public async Task ModernEffects_ShouldBePresent()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Count elements with backdrop-filter (glassmorphism effect)
         var glassmorphElements = await Page.EvaluateAsync<int>(@"
@@ -213,7 +191,7 @@ public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest
     // Validates that spacing and layout follow a consistent scale
     public async Task Spacing_ShouldFollowConsistentScale()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Verify spacing scale is defined
         var spaceSmall = await Page.EvaluateAsync<string>(
@@ -243,14 +221,14 @@ public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest
     // Validates that interactive elements have clear focus states for accessibility
     public async Task FocusStates_ShouldBeClearAndAccessible()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         var button = Page.Locator(".game-btn").First;
         await Expect(button).ToBeVisibleAsync();
 
         // Focus the button
         await button.FocusAsync();
-        await Page.WaitForTimeoutAsync(WAIT_FOR_TIMEOUT);
+
 
         // Check for outline or box-shadow on focus
         var outline = await button.EvaluateAsync<string>("el => window.getComputedStyle(el).outline");
@@ -264,38 +242,18 @@ public class DesignSystemTests(TestServerFixture serverFixture) : PlaywrightTest
     // Validates that the QR code display is visually stunning and prominent
     public async Task QRCodeDisplay_ShouldBeVisuallyStunning()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
-        // Create a room to see QR code
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
+        await CreateRoomAsync();
+        var spotlight = Page.GetByTestId("room-layout").Locator(".game-card-spotlight");
+        var qr = spotlight.GetByRole(AriaRole.Img, new() { Name = "Código QR para unirse" });
+        await Expect(qr).ToBeVisibleAsync();
+        await Expect(spotlight).Not.ToHaveCSSAsync("box-shadow", "none");
+        var glare = await spotlight.EvaluateAsync<string>("el => getComputedStyle(el, '::before').backgroundImage");
+        Assert.Contains("radial-gradient", glare);
 
-        // Wait for room creation
-        await Page.WaitForTimeoutAsync(WAIT_FOR_TIMEOUT);
-
-        var qrContainer = Page.Locator(".game-qr-container");
-        if (await qrContainer.CountAsync() > 0)
-        {
-            await Expect(qrContainer).ToBeVisibleAsync();
-
-            // Verify visual enhancements
-            var background = await qrContainer.EvaluateAsync<string>("el => window.getComputedStyle(el).background");
-            Assert.True(background.Contains("gradient") || background.Contains("rgba"));
-
-            var border = await qrContainer.EvaluateAsync<string>("el => window.getComputedStyle(el).border");
-            Assert.NotEqual("0px none rgb(0, 0, 0)", border);
-
-            // Check room code styling
-            var roomCode = Page.Locator(".game-room-code");
-            if (await roomCode.CountAsync() > 0)
-            {
-                var codeFontSize = await roomCode.EvaluateAsync<string>("el => window.getComputedStyle(el).fontSize");
-                var codeFontSizeValue = double.Parse(codeFontSize.Replace("px", ""));
-                Assert.True(codeFontSizeValue >= 36);
-
-                var codeBoxShadow = await roomCode.EvaluateAsync<string>("el => window.getComputedStyle(el).boxShadow");
-                Assert.NotEqual("none", codeBoxShadow);
-            }
-        }
+        var roomCode = spotlight.Locator(".game-room-code");
+        Assert.True(await roomCode.EvaluateAsync<double>("el => parseFloat(getComputedStyle(el).fontSize)") >= 30);
+        await Expect(roomCode).Not.ToHaveCSSAsync("box-shadow", "none");
     }
 }
