@@ -9,13 +9,12 @@ namespace GameTribunal.Web.UI.Tests;
 [Collection(TestServerFixture.CollectionName)]
 public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTest(serverFixture)
 {
-    private const int WAIT_FOR_TIMEOUT = 300;
 
     [Fact]
     // Validates that color contrast meets WCAG AA standards
     public async Task ColorContrast_ShouldMeetWCAGStandards()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Test title contrast
         var title = Page.Locator(".game-title").First;
@@ -44,11 +43,10 @@ public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTes
     // Validates that interactive elements can be navigated with keyboard
     public async Task KeyboardNavigation_ShouldWork()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Tab through interactive elements
         await Page.Keyboard.PressAsync("Tab");
-        await Page.WaitForTimeoutAsync(WAIT_FOR_TIMEOUT);
 
         // Verify focus is visible
         var focusedElement = await Page.EvaluateAsync<string>("document.activeElement.tagName");
@@ -66,7 +64,7 @@ public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTes
     // Validates that page has proper semantic HTML structure
     public async Task SemanticHTML_ShouldBeUsed()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Check for proper heading hierarchy
         var h1Count = await Page.Locator("h1").CountAsync();
@@ -81,28 +79,17 @@ public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTes
     // Validates that images have alt text
     public async Task Images_ShouldHaveAltText()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
-        // Create room to see QR code
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
-        await Page.WaitForTimeoutAsync(WAIT_FOR_TIMEOUT);
-
-        var images = await Page.Locator("img").AllAsync();
-        
-        foreach (var image in images)
-        {
-            var alt = await image.GetAttributeAsync("alt");
-            Assert.False(string.IsNullOrEmpty(alt));
-            break; // Test first image only
-        }
+        await CreateRoomAsync();
+        await Expect(Page.GetByRole(AriaRole.Img, new() { Name = "Código QR para unirse" })).ToBeVisibleAsync();
     }
 
     [Fact]
     // Validates that page has a proper title
     public async Task PageTitle_ShouldBeDescriptive()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         var title = await Page.TitleAsync();
         Assert.NotEmpty(title);
@@ -114,7 +101,7 @@ public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTes
     // Validates that form inputs have associated labels
     public async Task FormInputs_ShouldHaveLabels()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         var selects = await Page.Locator("select.game-select").AllAsync();
         
@@ -135,7 +122,7 @@ public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTes
     // Validates that disabled elements are clearly indicated
     public async Task DisabledElements_ShouldBeVisuallyDistinct()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Try to find a disabled button
         var buttons = await Page.Locator("button").AllAsync();
@@ -159,7 +146,7 @@ public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTes
     // Validates that focus trap works in modals
     public async Task Modals_ShouldTrapFocus()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Check if there are any modal elements in the design system
         var modals = await Page.Locator(".game-modal, [role='dialog']").AllAsync();
@@ -176,7 +163,7 @@ public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTes
     // Validates that animations respect prefers-reduced-motion
     public async Task Animations_ShouldRespectReducedMotionPreference()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Check for prefers-reduced-motion support in CSS
         var hasReducedMotionSupport = await Page.EvaluateAsync<bool>(
@@ -203,14 +190,13 @@ public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTes
     // Validates that text can be resized without breaking layout
     public async Task TextResize_ShouldNotBreakLayout()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Get initial layout
         var containerHeight = await Page.Locator(".game-container").EvaluateAsync<double>("el => el.offsetHeight");
 
         // Increase font size by 200% (WCAG requirement)
         await Page.EvaluateAsync("document.documentElement.style.fontSize = '32px'");
-        await Page.WaitForTimeoutAsync(WAIT_FOR_TIMEOUT);
 
         // Check that content doesn't overflow
         var hasHorizontalScroll = await Page.EvaluateAsync<bool>(
@@ -227,7 +213,7 @@ public class AccessibilityTests(TestServerFixture serverFixture) : PlaywrightTes
     // Validates that error messages are accessible
     public async Task ErrorMessages_ShouldBeAccessible()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
 
         // Look for alert elements
         var alerts = await Page.Locator(".game-alert, [role='alert']").AllAsync();

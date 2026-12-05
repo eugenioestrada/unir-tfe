@@ -1,160 +1,64 @@
-using System.Diagnostics;
-using System.IO;
-using System.Net;
-using System.Net.Http;
-using System.Net.Sockets;
-using System.Threading;
-using System.Threading.Tasks;
-using Xunit;
+using AppClock = GameTribunal.Application.Contracts.IClock;
+using GameTribunal.Web.Components;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace GameTribunal.Web.UI.Tests.Infrastructure;
 
+/// <summary>
+/// Starts the real application on loopback with Kestrel and a controllable activity clock.
+/// </summary>
 public sealed class TestServerFixture : IAsyncLifetime
 {
     public const string CollectionName = "Playwright UI Tests";
+    private readonly TestClock _clock = new();
+    private WebApplicationFactory<App>? _factory;
+    private HttpClient? _client;
 
-    private Process? _process;
-    private Uri? _baseAddress;
+    public Uri BaseAddress => _client?.BaseAddress ?? throw new InvalidOperationException("Test server is not running.");
 
-    public Uri BaseAddress => _baseAddress ?? throw new InvalidOperationException("Test server is not running.");
-
-    public async Task InitializeAsync()
+    public Task InitializeAsync()
     {
-        var projectPath = GetWebProjectPath();
-        var port = GetAvailablePort();
-
-        _process = StartWebHostProcess(projectPath, port);
-        _baseAddress = new Uri($"http://127.0.0.1:{port}");
-
-        await WaitForServerReady(_baseAddress, _process).ConfigureAwait(false);
+        _factory = new GameApplicationFactory(_clock);
+        _factory.UseKestrel(0);
+        _client = _factory.CreateClient();
+        return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Advances application time without changing production thresholds or the monitor's polling interval.
+    /// </summary>
+    public void AdvanceTime(TimeSpan amount) => _clock.Advance(amount);
 
     public async Task DisposeAsync()
     {
-        if (_process == null)
+        _client?.Dispose();
+        if (_factory is not null)
         {
-            return;
-        }
-
-        try
-        {
-            if (!_process.HasExited)
-            {
-                _process.Kill(entireProcessTree: true);
-            }
-
-            await _process.WaitForExitAsync().ConfigureAwait(false);
-        }
-        catch (InvalidOperationException)
-        {
-            // Process already exited; nothing else to do.
-        }
-        finally
-        {
-            _process.Dispose();
-            _process = null;
+            await _factory.DisposeAsync();
         }
     }
 
-    private static string GetWebProjectPath()
+    private sealed class GameApplicationFactory(TestClock clock) : WebApplicationFactory<App>
     {
-        var candidate = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "GameTribunal.Web"));
-        if (!Directory.Exists(candidate))
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            throw new DirectoryNotFoundException($"Unable to locate GameTribunal.Web project at '{candidate}'.");
+            builder.ConfigureTestServices(services =>
+                services.Replace(ServiceDescriptor.Singleton<AppClock>(clock)));
         }
-
-        return candidate;
     }
 
-    private static int GetAvailablePort()
+    private sealed class TestClock : AppClock
     {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
+        private readonly DateTime _start = DateTime.UtcNow;
+        private long _offsetTicks;
 
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-        return port;
-    }
+        public DateTime UtcNow => _start.AddTicks(Interlocked.Read(ref _offsetTicks));
 
-    private static Process StartWebHostProcess(string projectPath, int port)
-    {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "dotnet",
-            Arguments = $"run --no-build --no-launch-profile --project \"{projectPath}\"",
-            WorkingDirectory = projectPath,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        startInfo.Environment["ASPNETCORE_URLS"] = $"http://127.0.0.1:{port}";
-        startInfo.Environment["DOTNET_ENVIRONMENT"] = "Development";
-        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
-
-        var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Failed to start dotnet run process.");
-
-        process.OutputDataReceived += (_, e) =>
-        {
-            if (!string.IsNullOrWhiteSpace(e.Data))
-            {
-                Console.WriteLine($"[web] {e.Data}");
-            }
-        };
-
-        process.ErrorDataReceived += (_, e) =>
-        {
-            if (!string.IsNullOrWhiteSpace(e.Data))
-            {
-                Console.Error.WriteLine($"[web] {e.Data}");
-            }
-        };
-
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-
-        return process;
-    }
-
-    private static async Task WaitForServerReady(Uri baseAddress, Process hostProcess)
-    {
-        using var client = new HttpClient { BaseAddress = baseAddress };
-
-        var timeout = TimeSpan.FromSeconds(45);
-        var deadline = DateTime.UtcNow + timeout;
-
-        while (DateTime.UtcNow < deadline)
-        {
-            if (hostProcess.HasExited)
-            {
-                throw new InvalidOperationException($"dotnet run exited early with code {hostProcess.ExitCode}.");
-            }
-
-            try
-            {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-                var response = await client.GetAsync("/", cts.Token).ConfigureAwait(false);
-
-                if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
-                {
-                    return;
-                }
-            }
-            catch (HttpRequestException)
-            {
-                // Server is not ready yet; keep waiting.
-            }
-            catch (TaskCanceledException)
-            {
-                // Request timed out; retry until deadline.
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
-        }
-
-        throw new TimeoutException($"Timed out waiting for server at {baseAddress} to become available.");
+        public void Advance(TimeSpan amount) => Interlocked.Add(ref _offsetTicks, amount.Ticks);
     }
 }
 

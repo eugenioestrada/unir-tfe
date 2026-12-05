@@ -11,27 +11,27 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
 {
     /// <summary>
     /// Validates that the hero section follows RNF-011 Section 3.1 height constraints.
-    /// Hero should never exceed 40% of viewport and should fit within viewport without scrolling.
+    /// Hero should never exceed 30% of viewport and should fit within viewport without scrolling.
     /// </summary>
     [Fact]
     public async Task Lobby_HeroSection_ShouldRespectHeightConstraints()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         var heroSection = Page.Locator(".game-hero");
         await Expect(heroSection).ToBeVisibleAsync();
         
         // Verify hero has lobby-specific class
-        var hasLobbyClass = await heroSection.EvaluateAsync<bool>("el => el.classList.contains('game-hero-lobby')");
-        Assert.True(hasLobbyClass, "Hero section should have game-hero-lobby class for proper height constraints");
+        var hasLobbyClass = await heroSection.EvaluateAsync<bool>("el => el.classList.contains('game-hero-lobby-compact')");
+        Assert.True(hasLobbyClass, "Hero section should have the compact hero class for proper height constraints");
         
-        // Verify the computed height doesn't exceed 40% of viewport
+        // Verify the computed height doesn't exceed 30% of viewport
         var viewportHeight = await Page.EvaluateAsync<int>("() => window.innerHeight");
         var heroHeight = await heroSection.EvaluateAsync<int>("el => el.offsetHeight");
-        var maxAllowedHeight = viewportHeight * 0.40;
+        var maxAllowedHeight = viewportHeight * 0.30;
         
         Assert.True(heroHeight <= maxAllowedHeight, 
-            $"Hero section height ({heroHeight}px) should not exceed 40% of viewport ({maxAllowedHeight}px)");
+            $"Hero section height ({heroHeight}px) should not exceed 30% of viewport ({maxAllowedHeight}px)");
         
         // Verify it's still substantial enough to be visible
         Assert.True(heroHeight >= 200, $"Hero section should be at least 200px high, found: {heroHeight}px");
@@ -43,12 +43,10 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     [Fact]
     public async Task Lobby_Timeline_ShouldExistWithCorrectSteps_AfterCreatingRoom()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Create a room first
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await Expect(createButton).ToBeVisibleAsync();
-        await createButton.ClickAsync();
+        await CreateRoomAsync();
         
         // Wait for room creation
         await Page.WaitForSelectorAsync(".game-timeline", new() { Timeout = 5000 });
@@ -78,11 +76,10 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     [Fact]
     public async Task Lobby_Timeline_FirstStepShouldBeCompleted_AfterRoomCreation()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Create a room
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
+        await CreateRoomAsync();
         
         await Page.WaitForSelectorAsync(".game-timeline", new() { Timeout = 5000 });
         
@@ -98,11 +95,10 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     [Fact]
     public async Task Lobby_QRCard_ShouldUseSpotlightClass()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Create a room
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
+        await CreateRoomAsync();
         
         await Page.WaitForSelectorAsync(".game-card-spotlight", new() { Timeout = 5000 });
         
@@ -120,11 +116,10 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     [Fact]
     public async Task Lobby_RosterCard_ShouldUseRosterClass()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Create a room
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
+        await CreateRoomAsync();
         
         await Page.WaitForSelectorAsync(".game-card-roster", new() { Timeout = 5000 });
         
@@ -132,8 +127,9 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
         await Expect(rosterCard).ToBeVisibleAsync();
         
         // Verify it has the player count badge
-        var badge = rosterCard.Locator(".game-badge");
-        await Expect(badge).ToBeVisibleAsync();
+        var badge = rosterCard.GetByTestId("roster-count");
+        await Expect(badge).ToHaveTextAsync("0/16");
+        await Expect(badge).ToHaveClassAsync(new Regex(@"(?:^|\s)game-badge(?:\s|$)"));
     }
 
     /// <summary>
@@ -142,15 +138,12 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     [Fact]
     public async Task Lobby_SplitLayout_ShouldHaveTwoCards()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Create a room
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
+        await CreateRoomAsync();
         
-        await Page.WaitForSelectorAsync(".game-grid-2", new() { Timeout = 5000 });
-        
-        var grid = Page.Locator(".game-grid-2").First;
+        var grid = Page.GetByTestId("room-layout");
         var cards = grid.Locator(".game-card");
         
         var cardCount = await cards.CountAsync();
@@ -165,7 +158,7 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     public async Task Lobby_StatusChips_ShouldHaveCorrectStructure()
     {
         // This test verifies the CSS structure exists
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Verify CSS classes are defined by checking stylesheet
         var styles = await Page.EvaluateAsync<string>(@"
@@ -216,11 +209,10 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     [Fact]
     public async Task Lobby_QRAndRoomCode_ShouldBeDisplayed()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Create a room
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
+        await CreateRoomAsync();
         
         // Wait for the QR container to appear (indicates room was created)
         await Page.WaitForSelectorAsync(".game-qr-container", new() { Timeout = 10000 });
@@ -245,13 +237,10 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     [Fact]
     public async Task Lobby_GameModeBadge_ShouldBeDisplayedInHero()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Create a room
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
-        
-        await Task.Delay(1000); // Wait for room creation
+        await CreateRoomAsync();
         
         // Verify mode badge is displayed (it's in the lobby header, not a hero section)
         var modeBadge = Page.Locator("span").Filter(new() { HasText = "Normal" }).Or(
@@ -267,11 +256,10 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     [Fact]
     public async Task Lobby_Timeline_IconsShouldRender()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Create a room
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
+        await CreateRoomAsync();
         
         await Page.WaitForSelectorAsync(".game-timeline-icon", new() { Timeout = 5000 });
         
@@ -287,27 +275,12 @@ public class LobbyDesignTests(TestServerFixture serverFixture) : PlaywrightTest(
     [Fact]
     public async Task Lobby_CTAButton_ShouldBeDisabled_WithLessThanMinPlayers()
     {
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Create a room
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
+        await CreateRoomAsync();
         
-        await Task.Delay(1000); // Wait for room creation
-        
-        // Initially, there are 0 players, so button should not be visible
-        // or there should be a warning message
-        var warningAlert = Page.Locator(".game-alert").Filter(new() { HasText = "Se necesitan más jugadores" });
-        
-        // Either warning is visible OR button is not present
-        var warningVisible = await warningAlert.IsVisibleAsync();
-        var startButton = Page.Locator("button:has-text('Iniciar Partida')");
-        var buttonVisible = await startButton.IsVisibleAsync();
-        
-        // If button is visible, warning should also be visible (they appear together when < 4 players)
-        if (buttonVisible)
-        {
-            Assert.True(warningVisible, "Warning should be visible when players < 4");
-        }
+        await Expect(Page.GetByText("Mínimo 4 jugadores (0/4)")).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Iniciar Partida" })).ToHaveCountAsync(0);
     }
 }

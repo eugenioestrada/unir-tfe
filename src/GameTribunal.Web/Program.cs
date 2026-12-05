@@ -5,6 +5,7 @@ using GameTribunal.Infrastructure.Services;
 using GameTribunal.Web.Components;
 using GameTribunal.Web.Hubs;
 using GameTribunal.Web.Services;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,6 +16,8 @@ builder.AddServiceDefaults();
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddScoped<PlayerCircuitConnection>();
+builder.Services.AddScoped<CircuitHandler>(services => services.GetRequiredService<PlayerCircuitConnection>());
 
 // Add SignalR for real-time communication (RF-011, RF-012)
 builder.Services.AddSignalR();

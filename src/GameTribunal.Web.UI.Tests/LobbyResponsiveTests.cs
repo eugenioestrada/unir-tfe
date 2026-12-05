@@ -16,7 +16,7 @@ public class LobbyResponsiveTests(TestServerFixture serverFixture) : PlaywrightT
     public async Task Lobby_Mobile_ShouldDisplayCorrectly()
     {
         await Page.SetViewportSizeAsync(375, 667);
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Verify hero section is visible and readable
         var hero = Page.Locator(".game-hero");
@@ -31,15 +31,11 @@ public class LobbyResponsiveTests(TestServerFixture serverFixture) : PlaywrightT
         await Expect(createButton).ToBeVisibleAsync();
         
         // Create room and verify layout works on mobile
-        await createButton.ClickAsync();
-        await Page.WaitForTimeoutAsync(2000);
+        await CreateRoomAsync();
         
         // Verify timeline appears (might stack vertically on mobile)
         var timeline = Page.Locator(".game-timeline");
-        if (await timeline.IsVisibleAsync())
-        {
-            await Expect(timeline).ToBeVisibleAsync();
-        }
+        await Expect(timeline).ToBeVisibleAsync();
     }
     
     /// <summary>
@@ -49,19 +45,17 @@ public class LobbyResponsiveTests(TestServerFixture serverFixture) : PlaywrightT
     public async Task Lobby_Tablet_ShouldDisplayCorrectly()
     {
         await Page.SetViewportSizeAsync(768, 1024);
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         var hero = Page.Locator(".game-hero");
         await Expect(hero).ToBeVisibleAsync();
         
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
-        await Page.WaitForTimeoutAsync(2000);
+        await CreateRoomAsync();
         
         // On tablet, cards should be visible
-        var cards = Page.Locator(".game-card");
-        var cardCount = await cards.CountAsync();
-        Assert.True(cardCount >= 1, $"Should have at least 1 card visible on tablet, found: {cardCount}");
+        var cards = Page.GetByTestId("room-layout").Locator(":scope > .game-card");
+        await Expect(cards).ToHaveCountAsync(2);
+        await Expect(cards.First).ToBeVisibleAsync();
     }
     
     /// <summary>
@@ -71,23 +65,22 @@ public class LobbyResponsiveTests(TestServerFixture serverFixture) : PlaywrightT
     public async Task Lobby_Desktop_ShouldDisplayCorrectly()
     {
         await Page.SetViewportSizeAsync(1920, 1080);
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         var hero = Page.Locator(".game-hero");
         await Expect(hero).ToBeVisibleAsync();
         
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
-        await Page.WaitForTimeoutAsync(2000);
+        await CreateRoomAsync();
         
         // On desktop, the split layout should work - 2 cards side by side
-        var gridContainer = Page.Locator(".game-grid-2").First;
-        if (await gridContainer.IsVisibleAsync())
-        {
-            var cards = gridContainer.Locator(".game-card");
-            var cardCount = await cards.CountAsync();
-            Assert.Equal(2, cardCount);
-        }
+        var grid = Page.GetByTestId("room-layout");
+        await Expect(grid.Locator(":scope > .game-card")).ToHaveCountAsync(2);
+        Assert.True(await grid.EvaluateAsync<bool>("""
+            el => {
+                const [spotlight, roster] = el.children;
+                return spotlight.offsetLeft + spotlight.offsetWidth <= roster.offsetLeft + 1;
+            }
+            """));
     }
     
     /// <summary>
@@ -97,25 +90,20 @@ public class LobbyResponsiveTests(TestServerFixture serverFixture) : PlaywrightT
     public async Task Lobby_TV_ShouldDisplayCorrectly()
     {
         await Page.SetViewportSizeAsync(2560, 1440);
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         var hero = Page.Locator(".game-hero");
         await Expect(hero).ToBeVisibleAsync();
         
         // Verify hero takes up appropriate space
         var heroHeight = await hero.EvaluateAsync<int>("el => el.offsetHeight");
-        Assert.True(heroHeight >= 800, $"Hero should be at least 800px on TV viewport (60% of 1440px), found: {heroHeight}px");
+        Assert.InRange(heroHeight, 200, 432); // The compact hero leaves room for configuration.
         
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
-        await Page.WaitForTimeoutAsync(2000);
+        await CreateRoomAsync();
         
         // Timeline should be clearly visible on large displays
         var timeline = Page.Locator(".game-timeline");
-        if (await timeline.IsVisibleAsync())
-        {
-            await Expect(timeline).ToBeVisibleAsync();
-        }
+        await Expect(timeline).ToBeVisibleAsync();
     }
     
     /// <summary>
@@ -125,14 +113,12 @@ public class LobbyResponsiveTests(TestServerFixture serverFixture) : PlaywrightT
     public async Task Lobby_UltraWide_ShouldDisplayCorrectly()
     {
         await Page.SetViewportSizeAsync(3440, 1440);
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         var hero = Page.Locator(".game-hero");
         await Expect(hero).ToBeVisibleAsync();
         
-        var createButton = Page.Locator("button:has-text('Crear Sala')");
-        await createButton.ClickAsync();
-        await Page.WaitForTimeoutAsync(2000);
+        await CreateRoomAsync();
         
         // Verify content doesn't stretch too wide
         var container = Page.Locator(".game-container");
@@ -146,7 +132,7 @@ public class LobbyResponsiveTests(TestServerFixture serverFixture) : PlaywrightT
     public async Task Lobby_SmallMobile_ShouldDisplayCorrectly()
     {
         await Page.SetViewportSizeAsync(320, 568);
-        await Page.GotoAsync("/");
+        await OpenLobbyAsync();
         
         // Even on smallest viewport, critical elements should be visible
         var hero = Page.Locator(".game-hero");

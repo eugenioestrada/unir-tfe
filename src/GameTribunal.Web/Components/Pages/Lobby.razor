@@ -34,7 +34,7 @@
                         <label class="game-label" for="gameMode">
                             <span style="font-size: 1.25rem;">🎯</span> Modo de Juego
                         </label>
-                        <select id="gameMode" class="game-select" @bind="_selectedMode" autofocus @ref="_gameModeSelect">
+                        <select id="gameMode" class="game-select" @bind="_selectedMode" disabled="@(!_isReady)" autofocus @ref="_gameModeSelect">
                             @foreach (var mode in _availableModes)
                             {
                                 <option value="@mode">
@@ -54,6 +54,7 @@
                         Size="lg" 
                         FullWidth="true" 
                         IsLoading="@_isCreating"
+                        Disabled="@(!_isReady)"
                         OnClick="CreateRoomAsync">
                         <span style="font-size: 1.25rem;">🚀</span>
                         <span>Crear Sala</span>
@@ -139,7 +140,7 @@
         </div>
 
         <!-- RNF-011 Section 3.1: Compact split layout - QR card (left) and roster card (right) -->
-        <div class="game-grid game-grid-2">
+        <div class="game-grid game-grid-2" data-testid="room-layout">
             <!-- Left: Compact QR card -->
             <GameCard class="game-card-spotlight game-card-compact game-animate-fadeIn">
                 <Body>
@@ -175,7 +176,7 @@
                 <Header>
                     <h3 class="game-card-title" style="font-size: var(--font-size-lg);">
                         👥 Jugadores
-                        <GameBadge Variant="primary" Size="md" class="ms-2">
+                        <GameBadge Variant="primary" Size="md" class="ms-2" data-testid="roster-count">
                             @_room.Players.Count/@Room.MaxPlayers
                         </GameBadge>
                     </h3>
@@ -201,7 +202,7 @@
                                         <span style="font-size: 1.125rem;">👤</span>
                                         <span class="game-player-name" style="font-size: var(--font-size-sm);">@player.Alias</span>
                                     </div>
-                                    <span class="game-chip-status game-chip-status-@GetStatusClass(player.ConnectionStatus)" style="font-size: 0.625rem; padding: 2px 6px;">
+                                    <span data-testid="player-status" class="game-chip-status game-chip-status-@GetStatusClass(player.ConnectionStatus)" style="font-size: 0.625rem; padding: 2px 6px;">
                                         @GetStatusText(player.ConnectionStatus)
                                     </span>
                                 </li>
@@ -250,6 +251,7 @@
     private ElementReference _gameModeSelect;
     private string? _errorMessage;
     private bool _isCreating;
+    private bool _isReady;
     private bool _isStarting;
     private string? _qrCodeBase64;
     private string? _roomUrl;
@@ -316,6 +318,8 @@
         {
             // Check if there's an existing host session (RF-017)
             await RestoreHostSessionAsync();
+            _isReady = true;
+            StateHasChanged();
             
             // Only try to focus if there's no room (avoid error when room is restored)
             if (_room is null)

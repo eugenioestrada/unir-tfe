@@ -21,6 +21,8 @@ public abstract class PlaywrightTest : IAsyncLifetime
 
     protected IBrowser Browser { get; private set; } = null!;
     protected IBrowserContext Context { get; private set; } = null!;
+    protected TestServerFixture ServerFixture => _serverFixture;
+
     protected IPage Page { get; private set; } = null!;
     protected string BaseUrl => _baseUrl ??= _serverFixture.BaseAddress.ToString().TrimEnd('/');
     
@@ -60,6 +62,20 @@ public abstract class PlaywrightTest : IAsyncLifetime
         }
 
         _playwright?.Dispose();
+    }
+
+    protected async Task OpenLobbyAsync()
+    {
+        await Page.GotoAsync("/");
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Crear Sala" })).ToBeEnabledAsync();
+    }
+
+    protected async Task<string> CreateRoomAsync()
+    {
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Crear Sala" }).ClickAsync();
+        var roomCode = Page.Locator(".game-room-code");
+        await Expect(roomCode).ToHaveTextAsync(new Regex("^[A-Z0-9]{6}$"));
+        return (await roomCode.InnerTextAsync()).Trim();
     }
 
     protected async Task<string> WaitForComputedStyleAsync(ILocator locator, string propertyName, TimeSpan? timeout = null)

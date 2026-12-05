@@ -20,7 +20,6 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
     {
         // Step 1: Create a room in the host page
         await Page.GotoAsync("/");
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         
         var gameModeSelect = Page.Locator("select#gameMode");
         await Expect(gameModeSelect).ToBeVisibleAsync();
@@ -49,7 +48,6 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
         {
             // Step 3: Join the room as a player
             await playerPage.GotoAsync($"/join/{roomCode}");
-            await playerPage.WaitForLoadStateAsync(LoadState.NetworkIdle);
             
             var aliasInput = playerPage.Locator("input#alias");
             await Expect(aliasInput).ToBeVisibleAsync();
@@ -68,14 +66,12 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
             await Expect(playerBadge).ToBeVisibleAsync();
             
             // Take screenshot before refresh
-            await playerPage.ScreenshotAsync(new() { Path = "/tmp/test-rf017-player-before-refresh.png" });
+            await playerPage.ScreenshotAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, "screenshots", "test-rf017-player-before-refresh.png"), Animations = ScreenshotAnimations.Disabled });
             
             // Step 4: Refresh the player page (RF-017)
+            await playerPage.WaitForFunctionAsync("key => Boolean(sessionStorage.getItem(key))", $"player_{roomCode}_alias");
             await playerPage.ReloadAsync();
-            await playerPage.WaitForLoadStateAsync(LoadState.NetworkIdle);
             
-            // Wait a bit for the session restoration logic to run
-            await Task.Delay(TimeSpan.FromSeconds(2));
             
             // Step 5: Verify the player is still in the joined state (RF-017)
             // Should see the success message and player badge again
@@ -90,7 +86,7 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
             await Expect(playerList).ToBeVisibleAsync();
             
             // Take screenshot after refresh
-            await playerPage.ScreenshotAsync(new() { Path = "/tmp/test-rf017-player-after-refresh.png" });
+            await playerPage.ScreenshotAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, "screenshots", "test-rf017-player-after-refresh.png"), Animations = ScreenshotAnimations.Disabled });
         }
         finally
         {
@@ -111,7 +107,6 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
     {
         // Step 1: Create a room as host
         await Page.GotoAsync("/");
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         
         var gameModeSelect = Page.Locator("select#gameMode");
         await Expect(gameModeSelect).ToBeVisibleAsync();
@@ -132,14 +127,12 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
         await Expect(qrImage).ToBeVisibleAsync();
         
         // Take screenshot before refresh
-        await Page.ScreenshotAsync(new() { Path = "/tmp/test-rf017-host-before-refresh.png" });
+        await Page.ScreenshotAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, "screenshots", "test-rf017-host-before-refresh.png"), Animations = ScreenshotAnimations.Disabled });
         
         // Step 2: Refresh the host page (RF-017)
+        await Page.WaitForFunctionAsync("code => sessionStorage.getItem('host_room_code') === code", roomCode);
         await Page.ReloadAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         
-        // Wait a bit for the session restoration logic to run
-        await Task.Delay(TimeSpan.FromSeconds(2));
         
         // Step 3: Verify the room is still displayed (RF-017)
         var roomCodeDisplayAfterRefresh = Page.Locator(".game-room-code");
@@ -160,7 +153,7 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
         await Expect(spicyBadge).ToBeVisibleAsync();
         
         // Take screenshot after refresh
-        await Page.ScreenshotAsync(new() { Path = "/tmp/test-rf017-host-after-refresh.png" });
+        await Page.ScreenshotAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, "screenshots", "test-rf017-host-after-refresh.png"), Animations = ScreenshotAnimations.Disabled });
     }
 
     /// <summary>
@@ -172,7 +165,6 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
     {
         // Step 1: Create a room as host
         await Page.GotoAsync("/");
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         
         var gameModeSelect = Page.Locator("select#gameMode");
         await Expect(gameModeSelect).ToBeVisibleAsync();
@@ -199,7 +191,6 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
         try
         {
             await playerPage.GotoAsync($"/join/{roomCode}");
-            await playerPage.WaitForLoadStateAsync(LoadState.NetworkIdle);
             
             var aliasInput = playerPage.Locator("input#alias");
             await aliasInput.FillAsync("RefreshPlayer");
@@ -211,18 +202,16 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
             await Expect(successAlert).ToBeVisibleAsync(new() { Timeout = 10000 });
             
             // Step 3: Host refreshes
+            await Page.WaitForFunctionAsync("code => sessionStorage.getItem('host_room_code') === code", roomCode);
             await Page.ReloadAsync();
-            await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-            await Task.Delay(TimeSpan.FromSeconds(2));
             
             // Verify host still sees their room
             var hostRoomCode = Page.Locator(".game-room-code");
             await Expect(hostRoomCode).ToBeVisibleAsync(new() { Timeout = 10000 });
             
             // Step 4: Player refreshes
+            await playerPage.WaitForFunctionAsync("key => Boolean(sessionStorage.getItem(key))", $"player_{roomCode}_alias");
             await playerPage.ReloadAsync();
-            await playerPage.WaitForLoadStateAsync(LoadState.NetworkIdle);
-            await Task.Delay(TimeSpan.FromSeconds(2));
             
             // Verify player still in joined state
             var playerSuccessAlert = playerPage.Locator("text=¡Bienvenido/a!");
@@ -232,8 +221,8 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
             await Expect(playerBadge).ToBeVisibleAsync();
             
             // Step 5: Take final screenshots
-            await Page.ScreenshotAsync(new() { Path = "/tmp/test-rf017-host-and-player-host-final.png" });
-            await playerPage.ScreenshotAsync(new() { Path = "/tmp/test-rf017-host-and-player-player-final.png" });
+            await Page.ScreenshotAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, "screenshots", "test-rf017-host-and-player-host-final.png"), Animations = ScreenshotAnimations.Disabled });
+            await playerPage.ScreenshotAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, "screenshots", "test-rf017-host-and-player-player-final.png"), Animations = ScreenshotAnimations.Disabled });
         }
         finally
         {
@@ -254,7 +243,6 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
     {
         // Step 1: Create a room to get a valid room code
         await Page.GotoAsync("/");
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         
         var gameModeSelect = Page.Locator("select#gameMode");
         await gameModeSelect.SelectOptionAsync("Normal");
@@ -280,15 +268,14 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
         try
         {
             await playerPage.GotoAsync($"/join/{roomCode}");
-            await playerPage.WaitForLoadStateAsync(LoadState.NetworkIdle);
             
             // Verify join form is visible
             var aliasInput = playerPage.Locator("input#alias");
             await Expect(aliasInput).ToBeVisibleAsync();
             
             // Step 3: Refresh without joining (RF-017)
+            Assert.Null(await playerPage.EvaluateAsync<string?>("key => sessionStorage.getItem(key)", $"player_{roomCode}_alias"));
             await playerPage.ReloadAsync();
-            await playerPage.WaitForLoadStateAsync(LoadState.NetworkIdle);
             
             // Step 4: Verify join form is still visible
             var aliasInputAfterRefresh = playerPage.Locator("input#alias");
@@ -320,7 +307,6 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
     {
         // Step 1: Navigate to lobby
         await Page.GotoAsync("/");
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         
         // Verify create room form is visible
         var gameModeSelect = Page.Locator("select#gameMode");
@@ -331,7 +317,6 @@ public class PageRefreshRecoveryTests(TestServerFixture serverFixture) : Playwri
         
         // Step 2: Refresh without creating room (RF-017)
         await Page.ReloadAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         
         // Step 3: Verify create room form is still visible
         var gameModeSelectAfterRefresh = Page.Locator("select#gameMode");
