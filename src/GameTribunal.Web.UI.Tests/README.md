@@ -10,7 +10,8 @@ Validar que la interfaz del juego funciona correctamente en múltiples dispositi
 
 ```bash
 # Instalar navegadores Playwright (primera vez)
-pwsh bin/Debug/net10.0/playwright.ps1 install chromium
+dotnet build
+pwsh bin/Debug/net11.0/playwright.ps1 install chromium
 
 # Ejecutar todas las pruebas
 dotnet test

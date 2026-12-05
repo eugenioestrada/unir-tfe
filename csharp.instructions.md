@@ -4,13 +4,13 @@ applyTo: "src/**/*.cs"
 # C# Code Quality and Style Guide
 
 ## 1. Purpose and Scope
-- **Objective:** ensure every `.cs` file in the Pandorium repository meets architecture, maintainability, and quality standards aligned with the official .NET 10 guidance and the latest Code Analysis (CA/IDE) recommendations.
+- **Objective:** ensure every `.cs` file in the Pandorium repository meets architecture, maintainability, and quality standards aligned with the official .NET 11 guidance and the latest Code Analysis (CA/IDE) recommendations.
 - **Coverage:** applies to all layers (Domain, Application, Infrastructure, Web, Tests) and must respect the separation defined in `docs/architecture.md`.
 - **Shared responsibility:** contributors must follow these guidelines before opening a pull request; reviewers must block changes that violate this document.
 
 ## 2. Core Conventions
 - **Language:** type/member names, comments, and log messages must be written in English. Functional documentation remains in Spanish.
-- **Versions:** rely on features available in C# 14 / .NET 10.
+- **Versions:** rely on features available in C# 15 / .NET 11.
 - **Nullability:** keep `#nullable enable` at project level. Resolve nullable reference warnings (IDE, CS8600-CS8625) without suppression unless a documented justification exists.
 - **Usings:** prefer `file-scoped namespaces` and the implicit/global `using` directives provided by the SDK. Order `using` statements alphabetically; avoid aliases unless necessary.
 - **Explicit types:** use `var` only when the right-hand side makes the type obvious; keep explicit primitive types for literals (CA1508, IDE0007).
@@ -73,7 +73,7 @@ applyTo: "src/**/*.cs"
 - Document public and externally visible `internal` members with XML comments.
 
 ## Language & Features
-- Target C# 14 / .NET 10 features only.
+- Target C# 15 / .NET 11 features only.
 - Keep `#nullable enable` and resolve nullable warnings without suppression unless justified inline with `// Justification:`.
 - Apply guard clauses (`ArgumentNullException.ThrowIfNull`) to public entry points (CA1062).
 - Favor modern constructs (switch expressions, collection expressions, `required` members) when they clarify intent.

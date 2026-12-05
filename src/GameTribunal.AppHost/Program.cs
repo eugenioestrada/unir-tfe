@@ -1,8 +1,6 @@
-﻿using Projects;
+﻿var builder = DistributedApplication.CreateBuilder(args);
 
-var builder = DistributedApplication.CreateBuilder(args);
-
-var web = builder.AddProject<GameTribunal_Web>("web");
+var web = builder.AddDotnetProject("web", "../GameTribunal.Web/GameTribunal.Web.csproj");
 
 builder.AddDevTunnel("tunnel")
        .WithReference(web)

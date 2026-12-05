@@ -6,9 +6,9 @@ Este documento describe las tecnologías utilizadas en **Pandorium**, justifican
 
 ## 1. Plataforma base
 
-### .NET 10 y C#
+### .NET 11 y C#
 
-Se utiliza **.NET 10** (versión LTS más reciente al inicio del proyecto) con **C#** como lenguaje principal para toda la lógica del proyecto:
+El proyecto empezó con .NET 10 LTS y ahora utiliza **.NET 11** (STS) con **C# 15** como lenguaje principal para toda la lógica del proyecto:
 
 - **Ventajas:**
   - Ecosistema unificado para backend, tiempo real y UI (Blazor).
@@ -35,11 +35,11 @@ La elección de Visual Studio responde a:
 
 - nivel de integración con .NET,
 - herramientas para refactorización y navegación por código,
-- soporte para las capacidades de .NET 10 y Blazor.
+- soporte para las capacidades de .NET 11 y Blazor.
 
 ### Aspire
 
-- Se utiliza **Aspire** para definir un **AppHost** (`GameTribunal.AppHost`) que declara:
+- Se utiliza **Aspire 17** para definir un **AppHost** (`GameTribunal.AppHost`) que declara:
   - la aplicación web,
   - la base de datos,
   - el servicio de IA.

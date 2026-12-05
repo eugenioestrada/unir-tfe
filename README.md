@@ -25,7 +25,7 @@ Este proyecto ha sido desarrollado como parte del Trabajo de Fin de Estudio del 
 - Mecánicas pensadas para:
   - generar risas y pequeñas fricciones amistosas,
   - crear "títulos sociales" y running gags para el grupo.
-- Arquitectura **.NET 10** con:
+- Arquitectura **.NET 11** con:
   - ASP.NET Core, SignalR, Blazor, EF Core, Aspire.
 - Motor de juego **determinista**, desacoplado de la IA.
 - Módulo de comentariado con **IA generativa** como capa extra de ambientación.
@@ -105,37 +105,20 @@ graph TB
 
 ### Requisitos previos
 
-- .NET 10 SDK
-- Visual Studio 2026 Community o Visual Studio Code
-- SQL Server o PostgreSQL (para desarrollo local)
+- SDK de .NET 11
 - Git
+- Visual Studio o Visual Studio Code (opcional)
 
 ### Configuración del entorno de desarrollo
 
-1. Clonar el repositorio:
-   ```bash
-   git clone https://github.com/eugenioestrada/unir-tfe.git
-   cd unir-tfe
-   ```
+Desde la raíz del repositorio:
 
-2. Restaurar dependencias (cuando el código esté disponible):
-   ```bash
-   dotnet restore
-   ```
+```bash
+dotnet restore src/GameTribunal.slnx
+dotnet run --project src/GameTribunal.Web/GameTribunal.Web.csproj --launch-profile https
+```
 
-3. Configurar la cadena de conexión a la base de datos en `appsettings.Development.json`
-
-4. Ejecutar migraciones de base de datos:
-   ```bash
-   dotnet ef database update
-   ```
-
-5. Ejecutar la aplicación:
-   ```bash
-   dotnet run --project GameTribunal.Web
-   ```
-
-**Nota:** La implementación del código aún no está disponible. Esta sección se actualizará cuando los proyectos estén creados.
+La aplicación web usa un repositorio en memoria para el desarrollo local; no necesita una base de datos ni migraciones para arrancar. Para orquestar con Aspire 17, usa `dotnet run --project src/GameTribunal.AppHost/GameTribunal.AppHost.csproj`. El AppHost configura un Dev Tunnel con acceso anónimo; usa el proyecto web directamente si solo quieres trabajar en local.
 
 ---
 
@@ -159,7 +142,7 @@ La documentación del proyecto está organizada de la siguiente manera:
   Modelo de dominio, fases del juego, reglas completas de votación, defensa, puntuación y títulos sociales.
 
 - [`docs/technology.md`](docs/technology.md)  
-  Stack tecnológico (.NET 10, ASP.NET Core, SignalR, Blazor, EF Core), justificación de decisiones y estrategia de validación.
+  Stack tecnológico (.NET 11, ASP.NET Core, SignalR, Blazor, EF Core), justificación de decisiones y estrategia de validación.
 
 - [`docs/testing.md`](docs/testing.md)  
   Estrategia completa de testing: Unit Tests (xUnit) y UI Tests (Playwright), cobertura, comandos de ejecución y best practices.
@@ -196,7 +179,8 @@ dotnet test src/GameTribunal.Application.Tests/
 
 # Solo UI tests (requiere instalación previa de Playwright)
 cd src/GameTribunal.Web.UI.Tests
-pwsh bin/Debug/net10.0/playwright.ps1 install chromium
+dotnet build
+pwsh bin/Debug/net11.0/playwright.ps1 install chromium
 dotnet test
 ```
 
